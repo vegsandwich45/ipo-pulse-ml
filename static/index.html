@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IPO Pulse ML — Indian IPO Predictor & Backtester</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
+  <div class="max-w-6xl mx-auto px-4 py-8">
+    <header class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-800 pb-6 mb-8">
+      <div>
+        <h1 class="text-2xl font-bold tracking-tight text-white">IPO Pulse ML</h1>
+        <p class="text-sm text-slate-400 mt-1">Leak-free Indian Mainboard IPO Listing-Gain Predictor, SHAP Explainer & Strategy Backtester</p>
+      </div>
+      <div class="flex gap-2">
+        <button id="tab-sim" onclick="switchTab('sim')" class="px-4 py-2 rounded-lg text-sm font-medium bg-indigo-600 text-white">IPO Simulator</button>
+        <button id="tab-bt" onclick="switchTab('bt')" class="px-4 py-2 rounded-lg text-sm font-medium bg-slate-800 text-slate-300 hover:bg-slate-700">Historical Backtest</button>
+      </div>
+    </header>
+
+    <!-- SIMULATOR TAB -->
+    <section id="panel-sim" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div class="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-xl p-6">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="font-semibold text-white">Pre-Listing IPO Inputs</h2>
+          <button onclick="fetchLiveMarket()" id="btn-live" class="text-xs px-3 py-1.5 rounded-md bg-emerald-600/20 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-600/30">
+            Fetch Live Nifty & VIX
+          </button>
+        </div>
+
+        <div class="flex gap-2 mb-4">
+          <button onclick="loadPreset('strong')" class="text-xs px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300">Preset: Strong QIB</button>
+          <button onclick="loadPreset('trap')" class="text-xs px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-amber-300">Preset: Retail Hype Trap</button>
+        </div>
+
+        <form id="predict-form" class="space-y-3 text-sm">
+          <div>
+            <label class="block text-slate-400 text-xs mb-1">IPO Name</label>
+            <input id="ipo_name" type="text" value="Demo Tech IPO" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-slate-400 text-xs mb-1">Issue Size (INR Cr)</label>
+              <input id="issue_size" type="number" step="0.1" value="850" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+            </div>
+            <div>
+              <label class="block text-slate-400 text-xs mb-1">Offer Price (INR)</label>
+              <input id="issue_price" type="number" step="0.1" value="420" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-slate-400 text-xs mb-1">QIB Sub (x)</label>
+              <input id="qib" type="number" step="0.01" value="65.0" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+            </div>
+            <div>
+              <label class="block text-slate-400 text-xs mb-1">HNI / NII Sub (x)</label>
+              <input id="hni" type="number" step="0.01" value="48.0" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-slate-400 text-xs mb-1">Retail RII Sub (x)</label>
+              <input id="rii" type="number" step="0.01" value="18.5" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+            </div>
+            <div>
+              <label class="block text-slate-400 text-xs mb-1">Total Sub (x)</label>
+              <input id="total_sub" type="number" step="0.01" value="41.2" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-800">
+            <div>
+              <label class="block text-slate-400 text-xs mb-1">Nifty 30d %</label>
+              <input id="nifty_30d_return" type="number" step="0.01" value="1.8" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-2 text-white" />
+            </div>
+            <div>
+              <label class="block text-slate-400 text-xs mb-1">Nifty Vol %</label>
+              <input id="nifty_30d_vol" type="number" step="0.01" value="13.2" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-2 text-white" />
+            </div>
+            <div>
+              <label class="block text-slate-400 text-xs mb-1">India VIX</label>
+              <input id="india_vix" type="number" step="0.01" value="13.8" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-2 text-white" />
+            </div>
+          </div>
+          <button type="submit" class="w-full mt-2 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 font-semibold text-white">
+            Predict Listing-Gain Probability
+          </button>
+        </form>
+      </div>
+
+      <div class="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-xl p-6 flex flex-col justify-between">
+        <div>
+          <h2 class="font-semibold text-white mb-4">Model Prediction & SHAP Drivers</h2>
+          <div class="grid grid-cols-2 gap-4 mb-4">
+            <div class="bg-slate-950 border border-slate-800 rounded-lg p-4">
+              <div class="text-xs text-slate-400">LightGBM (Primary Explainable)</div>
+              <div id="res-lgbm" class="text-3xl font-bold text-indigo-400 mt-1">--%</div>
+            </div>
+            <div class="bg-slate-950 border border-slate-800 rounded-lg p-4">
+              <div class="text-xs text-slate-400">PyTorch MLP (M4 Trained)</div>
+              <div id="res-mlp" class="text-3xl font-bold text-cyan-400 mt-1">--%</div>
+            </div>
+          </div>
+          <div id="res-verdict" class="text-sm font-semibold px-3 py-2 rounded-lg bg-slate-800 text-slate-200 mb-3">
+            Submit an IPO to view its score and feature breakdown.
+          </div>
+          <div id="res-warnings" class="space-y-2 mb-4"></div>
+          <div class="h-64">
+            <canvas id="shapChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BACKTEST TAB -->
+    <section id="panel-bt" class="hidden space-y-6">
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 flex flex-wrap items-center gap-6">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Model</label>
+          <select id="bt-model" onchange="loadBacktest()" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+            <option value="lgbm" selected>LightGBM (Best Test AUC)</option>
+            <option value="mlp">PyTorch MLP (M4 GPU)</option>
+            <option value="xgb">XGBoost</option>
+            <option value="rf">Random Forest</option>
+            <option value="logreg">Logistic Regression</option>
+          </select>
+        </div>
+        <div class="min-w-[200px]">
+          <label class="block text-xs text-slate-400 mb-1">Probability Threshold: <span id="bt-thresh-val" class="text-indigo-400 font-semibold">0.55</span></label>
+          <input id="bt-thresh" type="range" min="0.35" max="0.80" step="0.05" value="0.55" oninput="document.getElementById('bt-thresh-val').textContent=this.value" onchange="loadBacktest()" class="w-full accent-indigo-500" />
+        </div>
+        <label class="flex items-center gap-2 text-sm text-slate-300 cursor-pointer pt-4">
+          <input id="bt-guardrail" type="checkbox" onchange="loadBacktest()" class="accent-emerald-500 w-4 h-4" />
+          Enable QIB &ge; 5x Guardrail (filters retail hype traps)
+        </label>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-6">
+        <div class="flex justify-between items-center mb-4">
+          <h2 class="font-semibold text-white">Cumulative Listing-Day Profit (INR 15,000 / Lot)</h2>
+          <span id="bt-period" class="text-xs text-slate-400"></span>
+        </div>
+        <div class="h-72">
+          <canvas id="equityChart"></canvas>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-6 overflow-x-auto">
+          <h3 class="font-semibold text-white mb-3">Strategy Comparison (Out-of-Sample Test Set)</h3>
+          <table class="w-full text-xs text-left">
+            <thead class="text-slate-400 border-b border-slate-800">
+              <tr>
+                <th class="py-2">Strategy</th><th class="py-2">IPOs</th><th class="py-2">Hit &gt;0%</th><th class="py-2">Avg%</th><th class="py-2">Worst%</th><th class="py-2">Profit (INR)</th>
+              </tr>
+            </thead>
+            <tbody id="bt-table" class="divide-y divide-slate-800"></tbody>
+          </table>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-6 overflow-x-auto">
+          <h3 class="font-semibold text-white mb-3">Worst False Positives (Error Audit)</h3>
+          <table class="w-full text-xs text-left">
+            <thead class="text-slate-400 border-b border-slate-800">
+              <tr>
+                <th class="py-2">Date</th><th class="py-2">IPO</th><th class="py-2">QIB</th><th class="py-2">Prob</th><th class="py-2">Gain%</th>
+              </tr>
+            </thead>
+            <tbody id="bt-fp-table" class="divide-y divide-slate-800"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <footer class="mt-10 pt-4 border-t border-slate-800 text-xs text-slate-500">
+      Disclaimer: Built for machine learning and quantitative research education. Historical listing-day backtests assume full 1-lot allotment and do not represent financial advice.
+    </footer>
+  </div>
+
+  <script>
+    let shapChart = null;
+    let equityChart = null;
+
+    function switchTab(tab) {
+      document.getElementById('panel-sim').classList.toggle('hidden', tab !== 'sim');
+      document.getElementById('panel-bt').classList.toggle('hidden', tab !== 'bt');
+      document.getElementById('tab-sim').className = tab === 'sim'
+        ? 'px-4 py-2 rounded-lg text-sm font-medium bg-indigo-600 text-white'
+        : 'px-4 py-2 rounded-lg text-sm font-medium bg-slate-800 text-slate-300 hover:bg-slate-700';
+      document.getElementById('tab-bt').className = tab === 'bt'
+        ? 'px-4 py-2 rounded-lg text-sm font-medium bg-indigo-600 text-white'
+        : 'px-4 py-2 rounded-lg text-sm font-medium bg-slate-800 text-slate-300 hover:bg-slate-700';
+      if (tab === 'bt') loadBacktest();
+    }
+
+    function loadPreset(kind) {
+      if (kind === 'strong') {
+        document.getElementById('ipo_name').value = 'Strong Institutional IPO';
+        document.getElementById('issue_size').value = 750;
+        document.getElementById('issue_price').value = 390;
+        document.getElementById('qib').value = 92.4;
+        document.getElementById('hni').value = 54.0;
+        document.getElementById('rii').value = 19.2;
+        document.getElementById('total_sub').value = 51.8;
+      } else {
+        document.getElementById('ipo_name').value = 'Retail Hype Trap (Low QIB)';
+        document.getElementById('issue_size').value = 180;
+        document.getElementById('issue_price').value = 125;
+        document.getElementById('qib').value = 3.94;
+        document.getElementById('hni').value = 62.0;
+        document.getElementById('rii').value = 58.0;
+        document.getElementById('total_sub').value = 43.66;
+      }
+      runPredict();
+    }
+
+    async function fetchLiveMarket() {
+      const btn = document.getElementById('btn-live');
+      btn.textContent = 'Fetching...';
+      try {
+        const res = await fetch('/api/live-market');
+        const data = await res.json();
+        document.getElementById('nifty_30d_return').value = data.nifty_30d_return;
+        document.getElementById('nifty_30d_vol').value = data.nifty_30d_vol;
+        document.getElementById('india_vix').value = data.india_vix;
+        btn.textContent = `Live (${data.as_of})`;
+      } catch {
+        btn.textContent = 'Fetch Failed';
+      }
+    }
+
+    async function runPredict(event) {
+      if (event) event.preventDefault();
+      const payload = {
+        ipo_name: document.getElementById('ipo_name').value,
+        issue_size: parseFloat(document.getElementById('issue_size').value),
+        issue_price: parseFloat(document.getElementById('issue_price').value),
+        qib: parseFloat(document.getElementById('qib').value),
+        hni: parseFloat(document.getElementById('hni').value),
+        rii: parseFloat(document.getElementById('rii').value),
+        total_sub: parseFloat(document.getElementById('total_sub').value),
+        nifty_30d_return: parseFloat(document.getElementById('nifty_30d_return').value),
+        nifty_30d_vol: parseFloat(document.getElementById('nifty_30d_vol').value),
+        india_vix: parseFloat(document.getElementById('india_vix').value),
+      };
+
+      const res = await fetch('/api/predict', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+
+      document.getElementById('res-lgbm').textContent = (data.primary_probability * 100).toFixed(1) + '%';
+      document.getElementById('res-mlp').textContent = (data.mlp_probability * 100).toFixed(1) + '%';
+      document.getElementById('res-verdict').textContent = `${data.ipo_name} — ${data.verdict}`;
+
+      const warnBox = document.getElementById('res-warnings');
+      warnBox.innerHTML = data.warnings.map(w =>
+        `<div class="text-xs px-3 py-2 rounded-lg bg-amber-500/15 border border-amber-500/40 text-amber-200">${w}</div>`
+      ).join('');
+
+      const top = data.shap_explanations.slice(0, 8);
+      if (shapChart) shapChart.destroy();
+      shapChart = new Chart(document.getElementById('shapChart'), {
+        type: 'bar',
+        data: {
+          labels: top.map(x => x.feature),
+          datasets: [{
+            label: 'SHAP Log-Odds Impact',
+            data: top.map(x => x.shap_value),
+            backgroundColor: top.map(x => x.shap_value >= 0 ? 'rgba(52, 211, 153, 0.8)' : 'rgba(248, 113, 113, 0.8)'),
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: '#94a3b8' }, grid: { color: '#1e293b' } },
+            y: { ticks: { color: '#e2e8f0' }, grid: { display: false } }
+          }
+        }
+      });
+    }
+
+    async function loadBacktest() {
+      const model = document.getElementById('bt-model').value;
+      const thresh = document.getElementById('bt-thresh').value;
+      const guard = document.getElementById('bt-guardrail').checked;
+      const res = await fetch(`/api/backtest?model=${model}&threshold=${thresh}&qib_guardrail=${guard}`);
+      const data = await res.json();
+
+      document.getElementById('bt-period').textContent = `${data.period} (${data.total_ipos} IPOs)`;
+      document.getElementById('bt-table').innerHTML = data.strategies.map(s => `
+        <tr>
+          <td class="py-2 font-medium text-white">${s.strategy}</td>
+          <td class="py-2">${s.ipos}</td>
+          <td class="py-2">${s.hit_pos}%</td>
+          <td class="py-2 text-emerald-400">${s.avg_gain}%</td>
+          <td class="py-2 text-rose-400">${s.worst}%</td>
+          <td class="py-2 font-semibold">₹${Number(s.total_profit).toLocaleString('en-IN')}</td>
+        </tr>
+      `).join('');
+
+      document.getElementById('bt-fp-table').innerHTML = data.false_positives.length
+        ? data.false_positives.map(f => `
+          <tr>
+            <td class="py-2 text-slate-400">${f.date}</td>
+            <td class="py-2 text-white">${f.ipo_name}</td>
+            <td class="py-2">${f.qib}x</td>
+            <td class="py-2">${f.prob}%</td>
+            <td class="py-2 text-rose-400">${f.listing_gain_pct}%</td>
+          </tr>`).join('')
+        : '<tr><td colspan="5" class="py-3 text-slate-400">Zero losing trades at this threshold.</td></tr>';
+
+      if (equityChart) equityChart.destroy();
+      equityChart = new Chart(document.getElementById('equityChart'), {
+        type: 'line',
+        data: {
+          labels: data.dates,
+          datasets: [
+            { label: 'Apply to All IPOs', data: data.curves.all, borderColor: '#64748b', borderWidth: 2, pointRadius: 0 },
+            { label: 'Rule: QIB >= 10x', data: data.curves.qib, borderColor: '#f59e0b', borderWidth: 2, pointRadius: 0 },
+            { label: data.curves.ml_label, data: data.curves.ml, borderColor: '#6366f1', borderWidth: 2.5, pointRadius: 0 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: '#e2e8f0' } } },
+          scales: {
+            x: { ticks: { color: '#94a3b8', maxTicksLimit: 8 }, grid: { color: '#1e293b' } },
+            y: { ticks: { color: '#94a3b8' }, grid: { color: '#1e293b' } }
+          }
+        }
+      });
+    }
+
+    document.getElementById('predict-form').addEventListener('submit', runPredict);
+    runPredict();
+  </script>
+</body>
+</html>

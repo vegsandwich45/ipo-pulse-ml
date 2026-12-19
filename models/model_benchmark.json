@@ -1,0 +1,110 @@
+{
+  "pytorch_device": "mps",
+  "best_overall_by_val_auc": "mlp",
+  "best_tree_for_shap": "lgbm",
+  "features": [
+    "log_issue_size",
+    "issue_price",
+    "log_qib",
+    "log_hni",
+    "log_rii",
+    "log_total_sub",
+    "qib_to_rii_ratio",
+    "inst_share",
+    "nifty_30d_return",
+    "nifty_30d_vol",
+    "india_vix"
+  ],
+  "metrics": {
+    "logreg": {
+      "val": {
+        "roc_auc": 0.8962,
+        "pr_auc": 0.9211,
+        "brier": 0.14,
+        "precision": 0.7705,
+        "recall": 0.8704,
+        "f1": 0.8174
+      },
+      "test": {
+        "roc_auc": 0.7779,
+        "pr_auc": 0.547,
+        "brier": 0.2152,
+        "precision": 0.5,
+        "recall": 0.7667,
+        "f1": 0.6053
+      }
+    },
+    "rf": {
+      "val": {
+        "roc_auc": 0.9031,
+        "pr_auc": 0.9212,
+        "brier": 0.1239,
+        "precision": 0.8,
+        "recall": 0.8889,
+        "f1": 0.8421
+      },
+      "test": {
+        "roc_auc": 0.8113,
+        "pr_auc": 0.6128,
+        "brier": 0.1981,
+        "precision": 0.5349,
+        "recall": 0.7667,
+        "f1": 0.6301
+      }
+    },
+    "xgb": {
+      "val": {
+        "roc_auc": 0.904,
+        "pr_auc": 0.9165,
+        "brier": 0.1315,
+        "precision": 0.8214,
+        "recall": 0.8519,
+        "f1": 0.8364
+      },
+      "test": {
+        "roc_auc": 0.8176,
+        "pr_auc": 0.6806,
+        "brier": 0.2048,
+        "precision": 0.561,
+        "recall": 0.7667,
+        "f1": 0.6479
+      }
+    },
+    "lgbm": {
+      "val": {
+        "roc_auc": 0.9091,
+        "pr_auc": 0.9271,
+        "brier": 0.1257,
+        "precision": 0.8036,
+        "recall": 0.8333,
+        "f1": 0.8182
+      },
+      "test": {
+        "roc_auc": 0.8279,
+        "pr_auc": 0.6924,
+        "brier": 0.1944,
+        "precision": 0.575,
+        "recall": 0.7667,
+        "f1": 0.6571
+      }
+    },
+    "mlp": {
+      "val": {
+        "roc_auc": 0.9225,
+        "pr_auc": 0.9392,
+        "brier": 0.117,
+        "precision": 0.8276,
+        "recall": 0.8889,
+        "f1": 0.8571
+      },
+      "test": {
+        "roc_auc": 0.8186,
+        "pr_auc": 0.6709,
+        "brier": 0.209,
+        "precision": 0.5,
+        "recall": 0.7667,
+        "f1": 0.6053
+      }
+    }
+  }
+}
